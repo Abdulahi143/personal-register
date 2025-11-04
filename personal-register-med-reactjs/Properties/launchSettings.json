@@ -1,0 +1,33 @@
+﻿{
+  "iisSettings": {
+    "windowsAuthentication": false,
+    "anonymousAuthentication": true,
+    "iisExpress": {
+      "applicationUrl": "http://localhost:51082",
+      "sslPort": 44393
+    }
+  },
+  "profiles": {
+    "personal_register_med_reactjs": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "applicationUrl": "https://localhost:7002;http://localhost:5274",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_HOSTINGSTARTUPASSEMBLIES": "Microsoft.AspNetCore.SpaProxy",
+        "ASPNETCORE_Kestrel__Certificates__Default__Path": "/Users/shakurjr/.aspnet/https/personal_register_med_reactjs.pfx",
+        "ASPNETCORE_Kestrel__Certificates__Default__Password": "password"
+      }
+    },
+    "IIS Express": {
+      "commandName": "IISExpress",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_HOSTINGSTARTUPASSEMBLIES": "Microsoft.AspNetCore.SpaProxy",
+        "ASPNETCORE_Kestrel__Certificates__Default__Path": "/Users/shakurjr/Library/Application Support/ASP.NET/https/personal_register_med_reactjs.pfx",
+        "ASPNETCORE_Kestrel__Certificates__Default__Password": "password"
+      }
+    }
+  }
+}
