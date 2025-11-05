@@ -1,33 +1,50 @@
 using Microsoft.AspNetCore.Mvc;
-using PersonalRegister.Domain; // Behövs för ISnapshotStore<Worker>
+using PersonalRegister.Domain;
 using PersonalRegister.Persistence;
 
-namespace PersonalRegister.Controllers;
-
-[ApiController]
-[Route("api/[controller]")]
-public class AdminController : ControllerBase
+namespace PersonalRegister.Controllers
 {
-    private readonly IWorkerRepository _repo;
-    // NYTT: Fält för att spara snapshot store
-    private readonly ISnapshotStore<Worker> _snapshotStore; 
+    [ApiController]
+    [Route("api/[controller]")]
+    public class AdminController : ControllerBase
+    {
+        private readonly IWorkerRepository _repo;
+        private readonly ISnapshotStore<Worker> _snapshot;
 
-    // NYTT: Injektion av både Repository OCH SnapshotStore
-    public AdminController(IWorkerRepository repo, ISnapshotStore<Worker> snapshotStore)
-    {
-        _repo = repo;
-        _snapshotStore = snapshotStore;
-    }
-    
-    // DELETE-endpoint för att radera all personal
-    [HttpDelete("all")]
-    public IActionResult DeleteAll()
-    {
-        _repo.ClearAll(); // Steg 1: Rensa datan från RAM
-        
-        // Steg 2: Skriv den tomma datan till snapshot.ndjson för permanent rensning
-        _snapshotStore.Write(_repo.All()); // _repo.All() returnerar nu en tom lista
-        
-        return NoContent(); // 204 No Content är standard för lyckad radering utan returdata
+        public AdminController(IWorkerRepository repo, ISnapshotStore<Worker> snapshot)
+        {
+            _repo = repo;
+            _snapshot = snapshot;
+        }
+
+        //Abdulahi: DELETE /api/admin/all
+        [HttpDelete("all")]
+        public async Task<IActionResult> DeleteAll()
+        {
+            _repo.ClearAll();
+
+            //Ömer: Explicit immediate snapshot after destructive admin action.
+            await _snapshot.WriteAsync(_repo.All());
+
+            return NoContent();
+        }
+
+        //Abdulahi: GET /api/admin/birthCount
+        [HttpGet("birthCount")]
+        public ActionResult<int> GetBirthCount()
+        {
+            if (_repo is InMemoryWorkerRepository memRepo)
+                return Ok(memRepo.TotalBirths);
+            return Ok(0);
+        }
+
+        // Abdulahi: GET /api/admin/deceasedCount
+        [HttpGet("deceasedCount")]
+        public ActionResult<int> GetDeceasedCount()
+        {
+            if (_repo is InMemoryWorkerRepository memRepo)
+                return Ok(memRepo.TotalDeaths);
+            return Ok(0);
+        }
     }
 }

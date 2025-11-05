@@ -1,0 +1,288 @@
+/* Slides.css - polished layout for Slides.jsx (white slides to match CRUD) */
+
+* { box-sizing: border-box; }
+
+:root{
+    --bg: #ffffff;
+    --muted: #64748b;
+    --text: #0f172a;
+    --primary: #0b74ff;
+    --card: #fbfdff;
+    --surface: #f1f5f9;
+    --accent: #06b6d4;
+}
+
+/* page reset */
+body, #root {
+    margin:0; padding:0;
+    background: var(--bg);
+    font-family: "Lato", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    color: var(--text);
+}
+
+/* container */
+.slide-container{
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    padding: 28px 20px;
+}
+
+/* inner card */
+.slide-inner{
+    width: 100%;
+    max-width: 1200px;
+    background: var(--card);
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(16,24,40,0.06);
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 1fr 1fr; /* default: två kolumner */
+    min-height: 640px;
+    transition: all 220ms ease;
+}
+
+/* --- NEW: one-column layout when there's no image --- */
+.slide-inner.one-column{
+    grid-template-columns: 1fr; /* text tar hela bredden */
+}
+
+/* When one-column, hide media area (so it doesn't take space) */
+.slide-inner.one-column .slide-media{
+    display: none;
+}
+
+/* Also, adjust padding for panel in one-column mode so it feels roomy */
+.slide-inner.one-column .slide-panel{
+    padding-left: 48px;
+    padding-right: 48px;
+}
+
+/* alternate image left/right */
+.slide--image-right .slide-media { order: 2; }
+.slide--image-right .slide-panel { order: 1; padding-left: 48px; padding-right: 36px; }
+
+.slide--image-left .slide-media { order: 1; }
+.slide--image-left .slide-panel { order: 2; padding-left: 36px; padding-right: 48px; }
+
+.slide-media{
+    position: relative;
+    overflow: hidden;
+    min-height: 320px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background: linear-gradient(180deg, rgba(11,22,40,0.02), rgba(11,22,40,0.02));
+}
+
+.slide-img{
+    width:100%;
+    height:100%;
+    object-fit: cover;
+    display:block;
+    transform: scale(1);
+    transition: transform .6s ease;
+}
+
+.slide-media:hover .slide-img { transform: scale(1.03); }
+
+.image-credit{
+    position: absolute;
+    bottom: 10px;
+    left: 12px;
+    font-size: 12px;
+    color: var(--muted);
+    background: rgba(255,255,255,0.6);
+    padding: 6px 8px;
+    border-radius: 6px;
+}
+
+/* panel with content */
+.slide-panel{
+    display:flex;
+    flex-direction:column;
+    padding: 40px;
+    gap: 18px;
+    align-items: flex-start;
+}
+
+/* header */
+.slide-header{
+    width:100%;
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:12px;
+}
+.slide-title{
+    margin:0;
+    font-family: "Poppins", sans-serif;
+    font-size: 34px;
+    font-weight:700;
+    color: var(--text);
+}
+.subtitle{ color: var(--muted); margin-top:6px; font-size:15px; }
+
+/* meta (right) */
+.slide-meta{ color:var(--muted); font-size:14px; }
+
+/* body */
+.slide-body{ width:100%; display:block; margin-top:6px; }
+
+.lead{ font-size:18px; color:var(--text); margin: 8px 0 14px 0; line-height:1.6; }
+
+/* bullets */
+.basic-bullets { padding-left: 18px; margin: 0 0 12px 0; }
+.basic-bullets li { margin-bottom: 10px; color: var(--text); font-size:16px; }
+
+/* numbered list */
+.numbered-bullets { padding-left: 20px; margin: 0 0 12px 0; }
+.numbered-bullets li { margin-bottom: 10px; font-size:16px; }
+
+/* two-column tiled */
+.two-column.tiled{ display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top:12px; }
+.two-column.tiled > div { background: var(--surface); padding:12px; border-radius:8px; border: 1px solid #e6eef6; }
+
+/* tiles */
+.tiled-content{ display:flex; gap:12px; margin-top:12px; }
+.tile{ background: var(--surface); border-radius:8px; padding:12px; flex:1; }
+.tile .icon{ font-size:28px; color:var(--primary); margin-bottom:8px; }
+
+/* table */
+.table-layout table{ width:100%; border-collapse:collapse; margin-top:8px; background:transparent; }
+.table-layout th, .table-layout td{ padding:10px 12px; border-bottom:1px solid #eef2f6; font-size:15px; color:var(--text); }
+.table-layout th{ text-align:left; color:#0b3a66; font-family:"Poppins",sans-serif; }
+
+/* controls row */
+.slide-controls{ display:flex; align-items:center; justify-content:space-between; width:100%; margin-top:auto; gap:12px; }
+
+/* left: skip link */
+.btn-ghost{
+    background:transparent; border: none; color: var(--muted); cursor:pointer; font-size:15px;
+}
+
+/* pager buttons (center) */
+.pager{ display:flex; gap:12px; align-items:center; }
+
+.btn{
+    padding:10px 16px;
+    border-radius:10px;
+    border:1px solid transparent;
+    cursor:pointer;
+    font-size:15px;
+}
+
+.btn-primary{
+    background: var(--primary); color:white; border-color: var(--primary);
+    box-shadow: 0 6px 14px rgba(11,116,255,0.12);
+}
+
+.btn-secondary{
+    background: #f1f5f9; color: var(--text); border:1px solid #e6eef6;
+}
+
+/* dots */
+.dots{ display:flex; gap:8px; margin-top:12px; width:100%; justify-content:center; }
+.dot{
+    width:12px; height:12px; border-radius:6px; background:#e6eef6; border:none; cursor:pointer;
+    transition: all .18s ease;
+}
+.dot.active{ width:28px; background:var(--primary); box-shadow: 0 6px 14px rgba(11,116,255,0.12); }
+
+/* responsive */
+@media (max-width: 980px){
+    .slide-inner { grid-template-columns: 1fr; }
+    .slide-panel { padding: 20px; }
+    .slide-media { height: 260px; min-height: 200px; }
+    .slide-container { padding: 20px; }
+}
+
+/* small screens: ensure one-column respects padding */
+@media (max-width: 520px){
+    .slide-title{ font-size:20px; }
+    .lead{ font-size:15px; }
+    .pager .btn { padding:8px 12px; font-size:14px; }
+    .dots{ gap:6px; }
+}
+
+/*Modal av Abdulahi Shakur*/
+
+.image-modal__overlay {
+    position: fixed;
+    inset: 0; /* top:0; right:0; bottom:0; left:0; */
+    background: rgba(0,0,0,0.75);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    padding: 1rem;
+    animation: modalFadeIn 160ms ease-out;
+}
+
+/* Modal content box */
+.image-modal__content {
+    position: relative;
+    max-width: 95vw;
+    max-height: 95vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    outline: none;
+}
+
+/* The large image */
+.image-modal__img {
+    max-width: 90vw;
+    max-height: 80vh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    border-radius: 6px;
+}
+
+/* Caption under image */
+.image-modal__caption {
+    color: #fff;
+    font-size: 0.95rem;
+    opacity: 0.9;
+    text-align: center;
+}
+
+/* Close button */
+.image-modal__close {
+    position: absolute;
+    top: -10px;
+    right: -10px;
+    background: #222;
+    color: #fff;
+    border: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+}
+
+/* Make the slide image show pointer to indicate clickable */
+.slide-img {
+    cursor: zoom-in;
+}
+
+/* Small animation */
+@keyframes modalFadeIn {
+    from { opacity: 0; transform: scale(0.98); }
+    to   { opacity: 1; transform: scale(1); }
+}
+
+/* Optional: mobile tweaks */
+@media (max-width: 480px) {
+    .image-modal__img { max-height: 72vh; }
+    .image-modal__close { width: 30px; height: 30px; font-size: 16px; }
+}

@@ -1,43 +1,56 @@
-using System.Collections.Concurrent;
-using PersonalRegister.Domain;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
-using PersonalRegister.Services; // NÖDVÄNDIGT: För att få SimulationSettings
+using PersonalRegister.Domain;
+using PersonalRegister.Services;
+using PersonalRegister.Persistence;
 
 namespace PersonalRegister.Persistence
 {
-    // Fix 1: Lägger till ISnapshotStore i konstruktorn
-    public sealed class InMemoryWorkerRepository(SimulationSettings settings, ISnapshotStore<Worker> snapshotStore) : IWorkerRepository
+    public sealed class InMemoryWorkerRepository : IWorkerRepository
     {
         private readonly ConcurrentDictionary<string, Worker> _byId = new();
-        private readonly SimulationSettings _settings = settings;
-        // Fix 2: Sparar en referens till snapshot store
-        private readonly ISnapshotStore<Worker> _snapshotStore = snapshotStore;
+        private readonly SimulationSettings _settings;
+        private readonly ISnapshotStore<Worker> _snapshotStore;
+        private readonly ConcurrentQueue<Worker> _deceasedLog = new();
+
+        public IEnumerable<Worker> DeceasedLog => _deceasedLog;
+/*Abdulahi*/
+        // NYA: räkning av födda och döda
+        public int TotalBirths { get; private set; } = 0;
+        public int TotalDeaths { get; private set; } = 0;
+
+        public InMemoryWorkerRepository(SimulationSettings settings, ISnapshotStore<Worker> snapshotStore)
+        {
+            _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _snapshotStore = snapshotStore ?? throw new ArgumentNullException(nameof(snapshotStore));
+        }
 
         public IEnumerable<Worker> All() => _byId.Values;
 
         public void ClearAll()
         {
             _byId.Clear();
-            // FIX: Tvinga omedelbar sparning efter rensning
-            _snapshotStore.Write(All());
+            _deceasedLog.Clear();
+            TotalBirths = 0;
+            TotalDeaths = 0;
+
+            // Persist immediately
+            _snapshotStore.WriteAsync(All()).GetAwaiter().GetResult();
         }
 
         public Worker Upsert(Worker w, DateTimeOffset now)
         {
-            if (!w.SafetyShoes)
-                throw new InvalidOperationException("Skyddsskor krävs!");
+            if (!w.SafetyShoes) throw new InvalidOperationException("Safety shoes required.");
 
             var isNew = !_byId.ContainsKey(w.Id);
 
-            // FIX: DENNA KODRAD STYR DÖDSTIDEN TILL VÄRDET I SimulationSettings
-            // Om WorkerLifespanDays är 1/1440 (1 minut), kommer detta att användas.
             var expected = w.ExpectedDeathAt == default
-                ? w.HiredAt.AddDays(_settings.WorkerLifespanDays) // Använder nu den dynamiska inställningen!
+                ? w.HiredAt.AddDays(_settings.WorkerLifespanDays)
                 : w.ExpectedDeathAt;
 
-            var tax = (w.Shift == ShiftType.NIGHT) ? 0.3342m : 0.3142m;
+            var tax = w.Shift == ShiftType.NIGHT ? 0.3342m : 0.3142m;
 
             var entity = w with
             {
@@ -50,41 +63,45 @@ namespace PersonalRegister.Persistence
             };
 
             _byId[entity.Id] = entity;
-            
-            // FIX 3: Tvinga omedelbar sparning efter varje Upsert (lägg till/uppdatera)
-            _snapshotStore.Write(All()); 
-            
+
+            if (isNew) TotalBirths++;
+
+            // Persist immediately after upsert
+            _snapshotStore.WriteAsync(All()).GetAwaiter().GetResult();
+
             return entity;
         }
 
         public IEnumerable<Worker> Search(string? q, ShiftType? shift, WorkerStatus? status, int take = 200, int skip = 0)
         {
             var e = _byId.Values.AsEnumerable();
-    
-            // --- Filtreringslogik (befintlig) ---
+
             if (!string.IsNullOrWhiteSpace(q))
                 e = e.Where(x => x.Name.Contains(q, StringComparison.OrdinalIgnoreCase));
             if (shift is { } s)
                 e = e.Where(x => x.Shift == s);
             if (status is { } st)
                 e = e.Where(x => x.Status == st);
-    
-            // --- NY SORTERINGSLOGIK: Prioritera ACTIVE ---
-            e = e.OrderBy(w => w.Status == WorkerStatus.ACTIVE ? 0 : 1) // Active får värde 0, andra 1
-                .ThenBy(w => w.Name); // Sortera sedan alfabetiskt på namn
-           
+
+            e = e.OrderBy(w => w.Status == WorkerStatus.ACTIVE ? 0 : 1)
+                 .ThenBy(w => w.Name);
+
             return e.Skip(skip).Take(take);
         }
 
         public bool Delete(string id)
         {
-            var success = _byId.TryRemove(id, out _);
-            // FIX 4: Tvinga omedelbar sparning efter radering
-            if (success) 
+            if (_byId.TryRemove(id, out var removed))
             {
-                _snapshotStore.Write(All());
+                _deceasedLog.Enqueue(removed);
+                TotalDeaths++;
+
+                // Persist immediately
+                _snapshotStore.WriteAsync(All()).GetAwaiter().GetResult();
+
+                return true;
             }
-            return success;
+            return false;
         }
 
         public bool TryGet(string id, out Worker w) => _byId.TryGetValue(id, out w!);

@@ -9,7 +9,7 @@ namespace PersonalRegister.Services;
 /// </summary>
 public class SimulationSettings
 {
-    // Publica set gör att AdminController kan uppdatera dessa fält under körning
+    //Asmar: Publica set gör att AdminController kan uppdatera dessa fält under körning
     public TimeSpan ReaperInterval { get; set; }
     public TimeSpan BirthInterval { get; set; }
     public double WorkerLifespanDays { get; set; }

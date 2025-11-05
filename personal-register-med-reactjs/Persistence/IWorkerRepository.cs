@@ -9,7 +9,7 @@ public interface IWorkerRepository
     bool Delete(string id);
     IEnumerable<Worker> All();
     bool TryGet(string id, out Worker w);
-    
-    // NYTT: Metod för att stödja AdministrationController.DeleteAll()
     void ClearAll();
+    IEnumerable<Worker> DeceasedLog { get; }
+
 }

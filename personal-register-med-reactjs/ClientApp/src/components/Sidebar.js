@@ -14,7 +14,7 @@ export function Sidebar({
         <div className="d-flex flex-column gap-3">
             {/* 1. Lägg till Formulär */}
             <div className="card p-3 shadow-sm">
-                <h5>➕ Lägg till ny</h5>
+                <h5>Lägg till ny</h5>
                 <div className="mb-2">
                     <label className="form-label small mb-1">Namn</label>
                     <input className="form-control form-control-sm" value={name} onChange={e => setName(e.target.value)} />
@@ -36,7 +36,7 @@ export function Sidebar({
 
             {/* 2. Sök Formulär */}
             <div className="card p-3 shadow-sm">
-                <h5>🔍 Sök personal</h5>
+                <h5>Sök personal</h5>
                 <div className="mb-2">
                     <label className="form-label small mb-1">Sök på namn</label>
                     <input className="form-control form-control-sm" placeholder="Namn…" value={q}
@@ -49,7 +49,7 @@ export function Sidebar({
 
             {/* 3. Administration */}
             <div className="card p-3 border-danger border-2 shadow-lg">
-                <h5>🧹 Administration</h5>
+                <h5>Administration</h5>
                 <p className="text-muted small mb-2">Raderar hela registret permanent.</p>
                 <button className="btn btn-danger btn-sm" onClick={clearAllWorkers}>
                     Radera all personal ({itemsLength})

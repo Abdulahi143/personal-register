@@ -1,7 +1,12 @@
-namespace PersonalRegister.Persistence;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 
-public interface ISnapshotStore<T>
+namespace PersonalRegister.Persistence
 {
-    void Write(IEnumerable<T> items);
-    IEnumerable<T> Read();
+    public interface ISnapshotStore<T>
+    {
+        Task WriteAsync(IEnumerable<T> items, CancellationToken ct = default);
+        IEnumerable<T> Read();
+    }
 }

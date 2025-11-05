@@ -11,8 +11,8 @@ public sealed class BirthService(
     private static readonly string[] Names = { "Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta" };
     private static readonly Random Random = new();
     
-    // Vi använder ett intervall för att garantera att det föds Fler än det dör.
-    // Detta ger dynamisk befolkningsökning.
+    //Abdulahi: Vi använder ett intervall för att garantera att det föds Fler än det dör.
+    //Abdulahi: Detta ger dynamisk befolkningsökning.
     private const int MinBirthCount = 10; 
     private const int MaxBirthCount = 15; 
 
@@ -25,19 +25,18 @@ public sealed class BirthService(
                 var now = DateTimeOffset.UtcNow;
                 var added = 0;
                 
-                // Generera ett slumpmässigt antal födslar inom intervallet 10-15
+                // Said: Generera ett slumpmässigt antal födslar inom intervallet 10-15
                 int birthsToCreate = Random.Next(MinBirthCount, MaxBirthCount + 1);
                 
                 for (int i = 0; i < birthsToCreate; i++)
                 {
                     var newWorker = new Worker(
                         Id: Guid.NewGuid().ToString("N"),
-                        // Slumpmässigt namn + ID
                         Name: Names[Random.Next(Names.Length)] + " " + Random.Next(100),
                         Shift: Random.Next(2) == 0 ? ShiftType.DAY : ShiftType.NIGHT,
                         Status: WorkerStatus.ACTIVE,
                         HiredAt: now,
-                        ExpectedDeathAt: default, // Sätts i Upsert/Repository
+                        ExpectedDeathAt: default, 
                         EmployerTaxRate: 0m,
                         SafetyShoes: true,
                         CreatedAt: now,
@@ -56,7 +55,6 @@ public sealed class BirthService(
                 log.LogError(ex, "BirthService tick failed");
             }
 
-            // Använder settings.BirthInterval
             await Task.Delay(settings.BirthInterval, ct);
         }
     }

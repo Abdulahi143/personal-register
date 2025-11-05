@@ -1,9 +1,14 @@
 using PersonalRegister.Domain;
 using PersonalRegister.Persistence;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using System;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace PersonalRegister.Services;
 
-// OBS! Konstruktorn har ändrats för att ta emot SimulationSettings
+// Said: OBS! Konstruktorn har ändrats för att ta emot SimulationSettings
 public sealed class ReaperService(
     IWorkerRepository repo, 
     ILogger<ReaperService> log,
@@ -16,31 +21,33 @@ public sealed class ReaperService(
             try
             {
                 var now = DateTimeOffset.UtcNow;
-                var changed = 0;
+                var deletedCount = 0;
                 
-                // --- Logiken för att markera DECEASED är oförändrad ---
+                // Iterera över alla arbetare
                 foreach (var w in repo.All())
                 {
+                    // Ömer: KONTROLL: Är arbetaren aktiv OCH har livslängden passerats?
                     if (w.Status == WorkerStatus.ACTIVE &&
                         w.ExpectedDeathAt != default &&
                         w.ExpectedDeathAt <= now)
                     {
-                        // Ställer in den sista klockslaget vid modifiering
-                        repo.Upsert(w with { Status = WorkerStatus.DECEASED }, now); 
-                        changed++;
+                        // FIX: Istället för att uppdatera status till DECEASED, tar vi bort posten helt.
+                        // Detta tar bort myran från RAM och triggar en sparning i kontrollen (WorkersController).
+                        repo.Delete(w.Id); 
+                        deletedCount++;
                     }
+                    // OBS: WorkerStatus.TERMINATED (manuellt avslutade) behålls för revision/historik.
                 }
                 
-                if (changed > 0)
-                    log.LogInformation("Reaper marked {Count} workers as DECEASED", changed);
+                if (deletedCount > 0)
+                    log.LogInformation("Reaper permanently DELETED {Count} workers that reached the end of their lifespan.", deletedCount);
             }
             catch (Exception ex)
             {
                 log.LogError(ex, "Reaper tick failed");
             }
 
-            // --- ANVÄNDER SimulationSettings för intervallet ---
-            // Detta gör att ni kan justera hastigheten via AdminController
+            // Använder settings.ReaperInterval
             await Task.Delay(settings.ReaperInterval, ct);
         }
     }

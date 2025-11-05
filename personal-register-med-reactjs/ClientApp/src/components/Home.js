@@ -1,14 +1,12 @@
-// Home.jsx
-
 import React, { useEffect, useState } from 'react';
 import { Sidebar } from './Sidebar';
 import { WorkerTable } from './WorkerTable';
 
-// --- API-Konstanter ---
+// --- API-konstanter ---
 const API = 'https://localhost:7002';
 const apiBase = `${API}/api/workers`;
 
-// --- NY KOMPONENT: Bekräftelsemodal ---
+// --- Bekräftelsemodal ---
 function ConfirmationModal({ action, onConfirm, onCancel }) {
     if (!action) return null;
 
@@ -26,7 +24,7 @@ function ConfirmationModal({ action, onConfirm, onCancel }) {
     }
 
     return (
-        <div className="modal d-block" tabIndex="-1" role="dialog" style={{background: 'rgba(0,0,0,0.4)'}}>
+        <div className="modal d-block" tabIndex="-1" role="dialog" style={{ background: 'rgba(0,0,0,0.4)' }}>
             <div className="modal-dialog" role="document">
                 <div className="modal-content border-danger border-3">
                     <div className="modal-header">
@@ -45,10 +43,9 @@ function ConfirmationModal({ action, onConfirm, onCancel }) {
         </div>
     );
 }
-// ------------------------------------
 
 export function Home() {
-    // --- Existing State ---
+    // --- State ---
     const [name, setName] = useState('');
     const [shift, setShift] = useState('DAY');
     const [safetyShoes, setSafetyShoes] = useState(true);
@@ -60,25 +57,40 @@ export function Home() {
     const [editShoes, setEditShoes] = useState(true);
     const [editStatus, setEditStatus] = useState('ACTIVE');
     const [simMessage, setSimMessage] = useState('');
-
-    // --- NYTT STATE FÖR BEKRÄFTELSEMODAL ---
-    const [confirmAction, setConfirmAction] = useState(null); // { type: 'single' | 'all', id: string, name?: string, itemsLength?: number }
+    const [birthCount, setBirthCount] = useState(0);
+    const [deceasedCount, setDeceasedCount] = useState(0);
+    const [confirmAction, setConfirmAction] = useState(null);
 
     // --- API-funktioner ---
-
     async function load() {
         try {
-            const res = await fetch(`${apiBase}?q=${encodeURIComponent(q || '')}`);
+            const res = await fetch(`${apiBase}?q=${encodeURIComponent(q || '')}&take=500000`);
             if (!res.ok) throw new Error(`GET failed ${res.status}`);
             const data = await res.json();
             setItems(data);
+
+            // Uppdatera simuleringsstatistik
+            const bRes = await fetch(`${API}/api/admin/birthCount`);
+            const dRes = await fetch(`${API}/api/admin/deceasedCount`);
+            if (bRes.ok) setBirthCount(await bRes.json());
+            if (dRes.ok) setDeceasedCount(await dRes.json());
         } catch (err) {
             console.error('Load error', err);
         }
     }
 
     async function addWorker() {
-        if (!name.trim()) return;
+        if (!name || name.trim() === '') {
+            alert('En anställd måste ha namn!');
+            return;
+        }
+
+
+        if (!safetyShoes) {
+            alert('En anställd måste ha skyddsskor!');
+            return;
+        }
+
         const body = { name, shift, safetyShoes };
         try {
             const res = await fetch(apiBase, {
@@ -97,22 +109,17 @@ export function Home() {
         }
     }
 
-    // --- INTERNA RADERINGSFUNKTIONER (Bekräftad) ---
-
-    // 1. Intern radera enskild
+    // --- Radera ---
     async function removeConfirmed(id) {
         try {
             const res = await fetch(`${apiBase}/${id}`, { method: 'DELETE' });
-            if (!res.ok && res.status !== 204) {
-                console.error('Delete failed');
-            }
+            if (!res.ok && res.status !== 204) console.error('Delete failed');
             await load();
         } catch (err) {
             console.error('Delete error', err);
         }
     }
 
-    // 2. Intern radera alla
     async function clearAllWorkersConfirmed() {
         setSimMessage('Raderar all personal...');
         try {
@@ -130,36 +137,19 @@ export function Home() {
         }
     }
 
-    // --- PUBLIKA FUNKTIONER FÖR ATT ÖPPNA MODALEN ---
+    function promptRemove(id, name) { setConfirmAction({ type: 'single', id, name }); }
+    function promptClearAllWorkers() { setConfirmAction({ type: 'all', itemsLength: items.length }); }
 
-    // 1. Prompt för enskild radering
-    function promptRemove(id, name) {
-        setConfirmAction({ type: 'single', id, name });
-    }
-
-    // 2. Prompt för radering av alla
-    function promptClearAllWorkers() {
-        setConfirmAction({ type: 'all', itemsLength: items.length });
-    }
-
-    // 3. Hantera klick på "Ja, jag är säker" i modalen
     async function handleConfirm() {
         if (!confirmAction) return;
-
-        if (confirmAction.type === 'single') {
-            await removeConfirmed(confirmAction.id);
-        } else if (confirmAction.type === 'all') {
-            await clearAllWorkersConfirmed();
-        }
-        setConfirmAction(null); // Stäng modal
-    }
-
-    // 4. Hantera klick på "Avbryt" i modalen
-    function handleCancel() {
+        if (confirmAction.type === 'single') await removeConfirmed(confirmAction.id);
+        else if (confirmAction.type === 'all') await clearAllWorkersConfirmed();
         setConfirmAction(null);
     }
 
-    // --- Redigera funktioner (oförändrade) ---
+    function handleCancel() { setConfirmAction(null); }
+
+    // --- Redigera ---
     function openEdit(w) {
         setEditingId(w.id);
         setEditName(w.name);
@@ -167,13 +157,9 @@ export function Home() {
         setEditShoes(!!w.safetyShoes);
         setEditStatus(String(w.status).toUpperCase());
     }
-
-    function closeEdit() {
-        setEditingId(null);
-    }
+    function closeEdit() { setEditingId(null); }
 
     async function saveEdit() {
-        // ... (saveEdit logik oförändrad)
         const body = {
             name: editName,
             shift: editShift,
@@ -197,36 +183,41 @@ export function Home() {
         }
     }
 
-    // --- useEffect (oförändrad) ---
     useEffect(() => {
         load();
-        const intervalId = setInterval(load, 10000);
+        const intervalId = setInterval(load, 10000); // Refresh varje 10 sek
         return () => clearInterval(intervalId);
     }, [q]);
 
     return (
         <div className="container mt-4">
-            <h1>Personalregister</h1>
+            <a href="/"><h1>Personalregister | G14</h1></a>
 
             <div className="row">
-                {/* Vänster kolumn (Sidebar) */}
                 <div className="col-lg-4 mb-4">
                     <Sidebar
-                        name={name} setName={setName} shift={shift} setShift={setShift} safetyShoes={safetyShoes} setSafetyShoes={setSafetyShoes} addWorker={addWorker}
+                        name={name} setName={setName}
+                        shift={shift} setShift={setShift}
+                        safetyShoes={safetyShoes} setSafetyShoes={setSafetyShoes}
+                        addWorker={addWorker}
                         q={q} setQ={setQ} load={load}
-                        // NYTT: Skickar promptClearAllWorkers
-                        itemsLength={items.length} clearAllWorkers={promptClearAllWorkers} simMessage={simMessage}
+                        itemsLength={items.length} clearAllWorkers={promptClearAllWorkers}
+                        simMessage={simMessage}
                     />
+
+                    {/* RUTA FÖR SIMULERINGSSTATISTIK */}
+                    <div className="card mt-3 p-3 shadow-sm">
+                        <h5>Simuleringsstatistik</h5>
+                        <p>Antal födda sedan start: {birthCount}</p>
+                        <p>Antal döda sedan start: {deceasedCount}</p>
+                    </div>
                 </div>
 
-                {/* Höger kolumn (WorkerTable) */}
                 <div className="col-lg-8">
                     <WorkerTable
                         items={items}
-                        // NYTT: Skickar promptRemove
                         remove={promptRemove}
                         openEdit={openEdit}
-
                         editingId={editingId} closeEdit={closeEdit} saveEdit={saveEdit}
                         editName={editName} setEditName={setEditName}
                         editShift={editShift} setEditShift={setEditShift}
@@ -236,60 +227,7 @@ export function Home() {
                 </div>
             </div>
 
-            {/* RENDERAR BEKRÄFTELSEMODALEN */}
-            <ConfirmationModal
-                action={confirmAction}
-                onConfirm={handleConfirm}
-                onCancel={handleCancel}
-            />
-
-            {/* Redigeringsmodalen (här för att hantera state-åtkomst) */}
-            {editingId && (
-                // ... (Din befintliga redigeringsmodal JSX här)
-                <div className="modal d-block" tabIndex="-1" role="dialog" style={{background: 'rgba(0,0,0,0.4)'}}>
-                    <div className="modal-dialog" role="document">
-                        <div className="modal-content">
-                            <div className="modal-header">
-                                <h5 className="modal-title">Redigera</h5>
-                                <button type="button" className="btn-close" onClick={closeEdit}></button>
-                            </div>
-                            <div className="modal-body">
-                                <div className="mb-3">
-                                    <label className="form-label">Namn</label>
-                                    <input className="form-control" value={editName}
-                                           onChange={e => setEditName(e.target.value)}/>
-                                </div>
-                                <div className="mb-3">
-                                    <label className="form-label">Skift</label>
-                                    <select className="form-select" value={editShift}
-                                            onChange={e => setEditShift(e.target.value)}>
-                                        <option value="DAY">DAG</option>
-                                        <option value="NIGHT">NATT</option>
-                                    </select>
-                                </div>
-                                <div className="mb-3">
-                                    <label className="form-label">Status</label>
-                                    <select className="form-select" value={editStatus}
-                                            onChange={e => setEditStatus(e.target.value)}>
-                                        <option value="ACTIVE">AKTIV</option>
-                                        <option value="DECEASED">Slutat</option>
-                                        <option value="TERMINATED">AVSLUTAD</option>
-                                    </select>
-                                </div>
-                                <div className="form-check">
-                                    <input id="editShoes" className="form-check-input" type="checkbox"
-                                           checked={editShoes} onChange={e => setEditShoes(e.target.checked)}/>
-                                    <label className="form-check-label" htmlFor="editShoes">Skyddsskor</label>
-                                </div>
-                            </div>
-                            <div className="modal-footer">
-                                <button className="btn btn-secondary" onClick={closeEdit}>Avbryt</button>
-                                <button className="btn btn-primary" onClick={saveEdit}>Spara</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <ConfirmationModal action={confirmAction} onConfirm={handleConfirm} onCancel={handleCancel} />
         </div>
     );
 }
